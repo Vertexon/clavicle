@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#02171b" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <title>CLAVICLE — an underwater clavicle shooter</title>
 <style>
   :root{
@@ -14,8 +18,10 @@
   }
   *{box-sizing:border-box;}
   html,body{height:100%;margin:0;overflow:hidden;background:#010a0d;color:#dffaff;
-    font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;}
-  #scene{position:fixed;inset:0;width:100%;height:100%;display:block;background:#010a0d;}
+    font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+    touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;
+    -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;}
+  #scene{position:fixed;inset:0;width:100%;height:100%;display:block;background:#010a0d;touch-action:none;}
   body.locked{cursor:none;}
   #overlay.show{cursor:default;}
   #app{position:fixed;inset:0;pointer-events:none;}
@@ -98,7 +104,8 @@
   /* ---------- overlays ---------- */
   #overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;cursor:default;
     background:radial-gradient(ellipse at 50% 40%, rgba(2,28,34,.55), rgba(0,7,9,.86) 70%, rgba(0,4,5,.96));
-    backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:20;overflow:auto;}
+    backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:20;overflow:auto;
+    touch-action:pan-y;-webkit-overflow-scrolling:touch;}
   #overlay.show{display:flex;}
   .screen{width:min(820px,88vw);padding:34px 30px 30px;text-align:center;position:relative;}
   .hidden{display:none!important;}
@@ -140,6 +147,134 @@
     .tl{width:190px;}
     .tr{min-width:130px;}
   }
+
+  /* ---------- touch / mobile controls ---------- */
+  .t-only{display:none;}
+  body.touch .d-only{display:none !important;}
+  body.touch span.t-only{display:inline;}
+  body.touch .keys.t-only{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+
+  #touchUI{position:absolute;inset:0;z-index:6;opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .35s ease, visibility 0s linear .35s;}
+  body.touch.playing #touchUI{opacity:1;visibility:visible;transition:opacity .35s ease;}
+  #lookPad{position:absolute;inset:0;pointer-events:auto;touch-action:none;}
+
+  #stickZone{position:absolute;left:0;bottom:0;width:min(44%,420px);height:62%;pointer-events:auto;touch-action:none;}
+  #stickBase{position:absolute;left:calc(90px + env(safe-area-inset-left));bottom:calc(94px + env(safe-area-inset-bottom));
+    width:132px;height:132px;transform:translate(-50%,50%);border-radius:50%;pointer-events:none;opacity:.72;
+    background:radial-gradient(circle at 50% 46%,rgba(12,58,70,.34),rgba(2,18,22,.46) 72%);
+    border:1.5px solid rgba(143,244,255,.3);
+    box-shadow:inset 0 0 22px rgba(90,220,240,.10),0 4px 18px rgba(0,0,0,.28);
+    backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+    transition:left .18s ease,bottom .18s ease,opacity .2s ease,border-color .2s,box-shadow .2s;}
+  #stickBase::before{content:"";position:absolute;inset:15px;border-radius:50%;border:1px dashed rgba(143,244,255,.16);}
+  #stickBase::after{content:"";position:absolute;inset:22px;border-radius:50%;pointer-events:none;
+    background:
+      linear-gradient(90deg,transparent calc(50% - .5px),rgba(143,244,255,.13) 50%,transparent calc(50% + .5px)),
+      linear-gradient(0deg,transparent calc(50% - .5px),rgba(143,244,255,.13) 50%,transparent calc(50% + .5px));}
+  #stickBase.on{opacity:1;border-color:rgba(160,248,255,.62);transition:opacity .12s ease,border-color .2s,box-shadow .2s;
+    box-shadow:inset 0 0 28px rgba(90,220,240,.18),0 0 26px rgba(70,220,245,.22),0 4px 18px rgba(0,0,0,.3);}
+  #stickKnob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;pointer-events:none;
+    background:radial-gradient(circle at 38% 32%,rgba(232,254,255,.96),rgba(120,232,246,.74) 42%,rgba(24,104,124,.8) 78%);
+    box-shadow:0 0 14px rgba(100,232,250,.45),0 4px 10px rgba(0,0,0,.4),inset 0 -3px 6px rgba(0,40,52,.4),inset 0 2px 3px rgba(255,255,255,.5);
+    will-change:transform;}
+  #stickBase.on #stickKnob{box-shadow:0 0 26px rgba(120,240,255,.8),0 4px 12px rgba(0,0,0,.45),inset 0 -3px 6px rgba(0,40,52,.4),inset 0 2px 3px rgba(255,255,255,.6);}
+  #lookRing{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;pointer-events:none;opacity:0;
+    border:1.5px solid rgba(170,248,255,.8);box-shadow:0 0 14px rgba(90,230,255,.35),inset 0 0 10px rgba(90,230,255,.2);}
+  #lookRing.on{animation:lookPing .5s ease-out forwards;}
+  @keyframes lookPing{0%{opacity:0;transform:scale(1.35)}18%{opacity:.9}100%{opacity:0;transform:scale(.72)}}
+
+  .tbtn{position:absolute;display:flex;align-items:center;justify-content:center;pointer-events:auto;touch-action:none;cursor:pointer;
+    color:#dffbff;background:rgba(4,30,36,.44);border:1px solid rgba(143,244,255,.4);border-radius:50%;
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    box-shadow:0 2px 14px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.04);
+    transition:transform .08s ease,background .12s ease,box-shadow .12s ease,border-color .12s;}
+  .tbtn svg{display:block;pointer-events:none;}
+  .tbtn.down{transform:scale(.92);background:rgba(86,224,240,.3);border-color:rgba(190,252,255,.88);
+    box-shadow:0 0 26px rgba(90,230,255,.48),inset 0 0 14px rgba(140,246,255,.26);}
+  #btnTouchPause{top:calc(10px + env(safe-area-inset-top));left:calc(50% - 20px);width:40px;height:40px;border-radius:12px;}
+  #btnTouchPause svg{width:16px;height:16px;}
+  #btnReload{right:calc(42px + env(safe-area-inset-right));bottom:calc(120px + env(safe-area-inset-bottom));width:44px;height:44px;}
+  #btnReload svg{width:20px;height:20px;}
+  #btnReload.busy svg{animation:tspin 1.1s linear infinite;}
+  @keyframes tspin{to{transform:rotate(360deg)}}
+  .tbtn-step{right:calc(116px + env(safe-area-inset-right));width:46px;height:46px;}
+  .tbtn-step svg{width:20px;height:20px;}
+  #btnRise{bottom:calc(70px + env(safe-area-inset-bottom));}
+  #btnDive{bottom:calc(16px + env(safe-area-inset-bottom));}
+  #btnFire{right:calc(20px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));width:88px;height:88px;
+    flex-direction:column;gap:0;border-width:1.5px;border-color:rgba(143,244,255,.66);
+    background:radial-gradient(circle at 50% 36%,rgba(60,190,210,.38),rgba(3,24,30,.64) 72%);
+    box-shadow:0 0 0 5px rgba(143,244,255,.07),0 6px 18px rgba(0,0,0,.4);}
+  #btnFire svg{width:42px;height:42px;margin-top:4px;}
+  #btnFire span{font-family:ui-monospace,monospace;font-size:8px;letter-spacing:.28em;text-indent:.28em;color:rgba(190,246,255,.82);line-height:1;}
+  #btnFire.down{background:radial-gradient(circle at 50% 36%,rgba(150,250,255,.56),rgba(10,64,80,.78) 74%);
+    box-shadow:0 0 0 5px rgba(143,244,255,.12),0 0 30px rgba(90,230,255,.5),0 6px 18px rgba(0,0,0,.4);}
+  #btnFire.down span{color:#fff;}
+
+  #rotateHint{position:absolute;top:calc(90px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:none;
+    align-items:center;gap:6px;padding:5px 13px;border-radius:999px;white-space:nowrap;pointer-events:none;
+    font-family:ui-monospace,monospace;font-size:8.5px;letter-spacing:.2em;text-transform:uppercase;
+    color:rgba(190,246,255,.84);background:rgba(2,22,27,.58);border:1px solid rgba(143,244,255,.24);}
+  @media (orientation:portrait){ body.touch.playing #rotateHint{display:flex;} }
+
+  /* compact HUD + copy while touch controls are active */
+  body.touch .hint{display:none;}
+  body.touch .panel{padding:8px 11px;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);}
+  body.touch .tl{top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));width:170px;}
+  body.touch .tr{top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));min-width:124px;}
+  body.touch .label{font-size:8px;letter-spacing:.18em;}
+  body.touch .wave{font-size:9.5px;letter-spacing:.22em;}
+  body.touch .score{font-size:22px;margin:1px 0 2px;}
+  body.touch .hpbar{height:7px;margin-top:5px;}
+  body.touch .hpnum{margin-top:3px;font-size:9.5px;}
+  body.touch .hpnum b{font-size:12px;}
+  body.touch .bl{left:auto;right:calc(10px + env(safe-area-inset-right));bottom:calc(174px + env(safe-area-inset-bottom));text-align:right;}
+  body.touch #ammo{justify-content:flex-end;gap:3px;margin-top:6px;}
+  body.touch .pip{width:16px;height:6px;}
+  body.touch #reloadWrap{margin-left:auto;margin-top:6px;width:110px;}
+  body.touch #reloadHint{display:none;}
+  body.touch .br{display:none;}
+  body.touch #banner{top:23%;}
+  body.touch #banner .big{font-size:40px;}
+
+  @media (max-width:420px){
+    body.touch .tl{width:148px;}
+    body.touch .tr{min-width:104px;}
+    body.touch #rotateHint{top:calc(84px + env(safe-area-inset-top));}
+  }
+  @media (max-width:370px){
+    body.touch .tl{width:128px;}
+    body.touch .tr{min-width:0;width:96px;}
+    body.touch .score{font-size:18px;}
+    body.touch #btnTouchPause{left:calc(50% - 17px);width:34px;height:34px;}
+    /* very narrow phones: keep the start / pause / game-over screens on one viewport */
+    .screen{padding:14px 16px;}
+    h1.title{font-size:46px;}
+    .eyebrow{font-size:8px;letter-spacing:.28em;margin-bottom:6px;}
+    .blurb{font-size:11.5px;line-height:1.5;margin-bottom:10px;}
+    .keys{gap:5px 8px;margin-bottom:12px;font-size:10px;}
+    .keys span{gap:6px;white-space:normal;}
+    body.touch .keys.t-only{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .fine{margin-top:10px;font-size:8.5px;}
+  }
+  @media (max-height:540px){
+    .screen{padding:12px 22px 12px;}
+    h1.title{font-size:clamp(42px,11vh,74px);margin-bottom:2px;}
+    .eyebrow{font-size:8.5px;margin-bottom:5px;letter-spacing:.34em;}
+    .tagline{font-size:9px;margin-bottom:10px;letter-spacing:.26em;}
+    .blurb{font-size:12px;line-height:1.5;margin-bottom:10px;}
+    .keys{gap:5px 18px;margin-bottom:12px;font-size:10.5px;}
+    kbd{font-size:9px;padding:2px 6px;}
+    .cta{padding:12px 34px;font-size:11px;}
+    .fine{margin-top:10px;font-size:8.5px;}
+    .screen h2{font-size:clamp(34px,10vh,56px);}
+    .stats{margin:10px 0 14px;gap:26px;}
+    .stat .v{font-size:26px;}
+    .stat .v.small{font-size:18px;line-height:2.1;}
+    body.touch .panel{padding:6px 9px;}
+    body.touch .bl{bottom:calc(170px + env(safe-area-inset-bottom));}
+  }
 </style>
 </head>
 <body>
@@ -172,6 +307,32 @@
     <div id="banner"></div>
     <div class="hint">WASD swim · mouse aim · space rise · shift dive · LMB launch · R reload</div>
   </div>
+
+  <!-- on-screen controls (shown for touch / coarse pointers) -->
+  <div id="touchUI" aria-hidden="true">
+    <div id="lookPad"></div>
+    <div id="lookRing"></div>
+    <div id="stickZone">
+      <div id="stickBase"><div id="stickKnob"></div></div>
+    </div>
+    <div id="btnTouchPause" class="tbtn" role="button" aria-label="Pause">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.4" y="1.8" width="3.8" height="12.4" rx="1.2" fill="currentColor"/><rect x="9.8" y="1.8" width="3.8" height="12.4" rx="1.2" fill="currentColor"/></svg>
+    </div>
+    <div id="btnReload" class="tbtn" role="button" aria-label="Reload">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 4.5 22 10 16.5 10"/><path d="M19.8 15.2a8.6 8.6 0 1 1-2.05-8.95L22 10"/></svg>
+    </div>
+    <div id="btnRise" class="tbtn tbtn-step" role="button" aria-label="Rise">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"/></svg>
+    </div>
+    <div id="btnDive" class="tbtn tbtn-step" role="button" aria-label="Dive">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg>
+    </div>
+    <div id="btnFire" class="tbtn" role="button" aria-label="Hold to fire">
+      <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 29.5c1.2-8.6 7.6-13.6 14.6-11.8 3.9 1 6.4 4.3 10.6 4"/><circle cx="9.6" cy="31" r="5.2" fill="currentColor" stroke="none"/><circle cx="41" cy="20.6" r="5.2" fill="currentColor" stroke="none"/></svg>
+      <span>FIRE</span>
+    </div>
+    <div id="rotateHint">↻ Rotate device for the full view</div>
+  </div>
 </div>
 
 <div id="overlay" class="show">
@@ -180,7 +341,7 @@
     <h1 class="title">CLAVICLE</h1>
     <div class="tagline">third-person · underwater · osseous</div>
     <p class="blurb">You are a clavicle. They are clavicles. The pool is tiled, the light is caustic, and the water is very, very wet. Sink the others before they sink you.</p>
-    <div class="keys">
+    <div class="keys d-only">
       <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> swim</span>
       <span><kbd>MOUSE</kbd> look / aim</span>
       <span><kbd>SPACE</kbd> rise &nbsp; <kbd>SHIFT</kbd> dive</span>
@@ -188,8 +349,16 @@
       <span><kbd>R</kbd> reload</span>
       <span><kbd>ESC</kbd> surface / pause</span>
     </div>
+    <div class="keys t-only">
+      <span><kbd>STICK</kbd> swim</span>
+      <span><kbd>DRAG</kbd> look / aim</span>
+      <span><kbd>FIRE</kbd> hold to launch</span>
+      <span><kbd>▲</kbd><kbd>▼</kbd> rise / dive</span>
+      <span><kbd>⟳</kbd> reload</span>
+      <span><kbd>II</kbd> pause</span>
+    </div>
     <button id="btnStart" class="cta">Dive in</button>
-    <div class="fine">click to capture the mouse · headphones recommended</div>
+    <div class="fine"><span class="d-only">click to capture the mouse · headphones recommended</span><span class="t-only">tap to dive in · headphones recommended</span></div>
   </div>
 
   <div id="screenPause" class="screen hidden">
@@ -197,7 +366,7 @@
     <h2>PAUSED</h2>
     <div class="tagline">the water waits</div>
     <button id="btnResume" class="cta">Resume dive</button>
-    <div class="fine">click anywhere to recapture the mouse</div>
+    <div class="fine"><span class="d-only">click anywhere to recapture the mouse</span><span class="t-only">tap resume dive to jump back in</span></div>
   </div>
 
   <div id="screenOver" class="screen hidden">
@@ -210,7 +379,7 @@
       <div class="stat"><div class="k">Score</div><div class="v small" id="overScore">0</div></div>
     </div>
     <button id="btnAgain" class="cta">Dive again</button>
-    <div class="fine">esc to release the mouse</div>
+    <div class="fine"><span class="d-only">esc to release the mouse</span><span class="t-only">tap dive again for another run</span></div>
   </div>
 </div>
 
@@ -341,11 +510,14 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 
 function computeDPR() {
-  let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-  const maxPixels = 2600000;
+  const touch = document.body.classList.contains('touch');
+  let dpr = Math.min(window.devicePixelRatio || 1, touch ? 1.25 : 1.5);
+  // phones / tablets get a slightly smaller internal resolution budget so the
+  // full post stack (SSAO, SSR, PCSS, bloom) stays smooth
+  const maxPixels = touch ? 1500000 : 2600000;
   const px = window.innerWidth * window.innerHeight;
   if (px * dpr * dpr > maxPixels) dpr = Math.sqrt(maxPixels / px);
-  return Math.max(0.65, dpr);
+  return Math.max(0.6, dpr);
 }
 let DPR = computeDPR();
 renderer.setPixelRatio(DPR);
@@ -1888,6 +2060,7 @@ function updateHUD() {
     el('reloadWrap').classList.toggle('on', reloading);
     ammoEl.classList.toggle('reloading', reloading);
     el('reloadHint').textContent = reloading ? 'RELOADING' : 'R — RELOAD';
+    el('btnReload').classList.toggle('busy', reloading);
   }
   if (reloading) {
     hudCache.reloadW = (100 * (1 - state.reloading / state.reloadTime)).toFixed(1);
@@ -1903,6 +2076,7 @@ function updateHUD() {
 }
 
 function setOverlay(mode) {
+  if (mode !== 'none') resetTouchInput();
   overlay.classList.toggle('show', mode !== 'none');
   screens.start.classList.toggle('hidden', mode !== 'start');
   screens.pause.classList.toggle('hidden', mode !== 'pause');
@@ -1965,7 +2139,7 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 window.addEventListener('blur', () => {
   for (const k in keys) keys[k] = false;
-  state.shooting = false;
+  resetTouchInput();
 });
 
 let lockTimer = 0;
@@ -1988,7 +2162,7 @@ document.addEventListener('pointerlockchange', () => {
     state.fallback = false;
     state.paused = false;
     if (!state.over) setOverlay('none');
-  } else if (state.started && !state.over && !state.paused) {
+  } else if (!touchMode && state.started && !state.over && !state.paused) {
     state.paused = true;
     setOverlay('pause');
   }
@@ -2004,8 +2178,15 @@ function begin() {
     startWave(1);
   }
   state.paused = false;
+  state.shooting = false;
+  resetTouchInput();
   setOverlay('none');
-  requestLock();
+  if (touchMode) {
+    state.fallback = false;
+    requestImmersive();
+  } else {
+    requestLock();
+  }
   updateHUD();
 }
 el('btnStart').addEventListener('click', (e) => { e.stopPropagation(); begin(); });
@@ -2014,6 +2195,258 @@ el('btnAgain').addEventListener('click', (e) => { e.stopPropagation(); resetGame
 overlay.addEventListener('click', () => {
   if (state.started && !state.over && state.paused) begin();
 });
+
+// ============================================================================
+//  Touch / mobile controls
+// ============================================================================
+const lookPad = el('lookPad');
+const lookRing = el('lookRing');
+const stickZone = el('stickZone');
+const stickBase = el('stickBase');
+const stickKnob = el('stickKnob');
+const btnFire = el('btnFire');
+const btnRise = el('btnRise');
+const btnDive = el('btnDive');
+const btnReload = el('btnReload');
+const btnTouchPause = el('btnTouchPause');
+
+const STICK_R = 52;          // max knob travel (px)
+const STICK_DEAD = 0.12;     // centre dead zone (fraction of travel)
+const TOUCH_LOOK_X = 0.0060; // rad per px dragged
+const TOUCH_LOOK_Y = 0.0048;
+
+const touch = {
+  moveX: 0, moveY: 0,           // analog stick, -1..1 (y = forward)
+  rise: false, dive: false,
+  stickId: null, stickCx: 0, stickCy: 0,
+  lookId: null, lookX: 0, lookY: 0
+};
+let touchMode = false;
+let fsTried = false;
+
+function resetTouchInput() {
+  touch.moveX = 0; touch.moveY = 0; touch.rise = false; touch.dive = false;
+  const sid = touch.stickId; touch.stickId = null;
+  if (sid !== null) { try { stickZone.releasePointerCapture(sid); } catch (err) {} }
+  stickBase.classList.remove('on');
+  stickBase.style.left = ''; stickBase.style.bottom = '';
+  stickKnob.style.transform = '';
+  const lid = touch.lookId; touch.lookId = null;
+  if (lid !== null) { try { lookPad.releasePointerCapture(lid); } catch (err) {} }
+  lookRing.classList.remove('on');
+  btnFire.classList.remove('down');
+  btnRise.classList.remove('down');
+  btnDive.classList.remove('down');
+  state.shooting = false;
+}
+
+function setTouchMode(on) {
+  on = !!on;
+  if (touchMode === on) return;
+  touchMode = on;
+  document.body.classList.toggle('touch', on);
+  resetTouchInput();
+  if (on) {
+    state.fallback = false;
+    if (document.pointerLockElement === canvas) { try { document.exitPointerLock(); } catch (err) {} }
+  }
+  onResize();
+}
+
+// coarse primary pointer (phone / tablet) starts in touch mode; a real touch
+// anywhere on a hybrid device switches the on-screen controls on as well
+const coarsePrimary = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+  (navigator.maxTouchPoints > 0 && !(window.matchMedia && window.matchMedia('(any-pointer: fine)').matches));
+setTouchMode(coarsePrimary);
+window.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch' && !touchMode) setTouchMode(true);
+}, true);
+if (window.matchMedia) {
+  const mq = window.matchMedia('(pointer: coarse)');
+  if (mq.addEventListener) mq.addEventListener('change', (e) => { if (e.matches) setTouchMode(true); });
+}
+
+// Phones get a fullscreen, landscape-locked session on the first "Dive in" tap.
+function requestImmersive() {
+  if (fsTried) return;
+  fsTried = true;
+  const lockLandscape = () => {
+    try {
+      if (screen.orientation && screen.orientation.lock) {
+        const q = screen.orientation.lock('landscape');
+        if (q && q.catch) q.catch(() => {});
+      }
+    } catch (err) {}
+  };
+  try {
+    const root = document.documentElement;
+    const req = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (req && !document.fullscreenElement) {
+      const p = req.call(root, { navigationUI: 'hide' });
+      if (p && p.then) p.then(lockLandscape).catch(() => {});
+      else lockLandscape();
+    } else {
+      lockLandscape();
+    }
+  } catch (err) {}
+}
+
+const playingNow = () => state.started && !state.paused && !state.over;
+
+function pauseGame() {
+  if (!state.started || state.over || state.paused) return;
+  state.paused = true;
+  state.fallback = false;
+  resetTouchInput();
+  setOverlay('pause');
+  if (document.pointerLockElement === canvas) { try { document.exitPointerLock(); } catch (err) {} }
+}
+
+// ---- left thumb: floating analog stick ----
+function updateStick(px, py) {
+  let dx = px - touch.stickCx, dy = py - touch.stickCy;
+  const len = Math.hypot(dx, dy);
+  if (len > STICK_R) { dx *= STICK_R / len; dy *= STICK_R / len; }
+  stickKnob.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+  const nx = dx / STICK_R, ny = -dy / STICK_R;
+  const m = Math.hypot(nx, ny);
+  if (m < STICK_DEAD) { touch.moveX = 0; touch.moveY = 0; return; }
+  const k = Math.min(1, (m - STICK_DEAD) / (1 - STICK_DEAD)) / m;
+  touch.moveX = nx * k; touch.moveY = ny * k;
+}
+stickZone.addEventListener('pointerdown', (e) => {
+  if (touch.stickId !== null || !playingNow()) return;
+  e.preventDefault();
+  touch.stickId = e.pointerId;
+  try { stickZone.setPointerCapture(e.pointerId); } catch (err) {}
+  const w = window.innerWidth, h = window.innerHeight;
+  const cx = clamp(e.clientX, 16, w - 16);
+  const cy = clamp(e.clientY, 16, h - 16);
+  touch.stickCx = cx; touch.stickCy = cy;
+  stickBase.style.left = cx + 'px';
+  stickBase.style.bottom = (h - cy) + 'px';
+  stickBase.classList.add('on');
+  updateStick(e.clientX, e.clientY);
+});
+stickZone.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== touch.stickId) return;
+  e.preventDefault();
+  updateStick(e.clientX, e.clientY);
+});
+function stickUp(e) {
+  if (e.pointerId !== touch.stickId) return;
+  touch.stickId = null;
+  touch.moveX = 0; touch.moveY = 0;
+  stickBase.classList.remove('on');
+  stickBase.style.left = ''; stickBase.style.bottom = '';
+  stickKnob.style.transform = '';
+}
+stickZone.addEventListener('pointerup', stickUp);
+stickZone.addEventListener('pointercancel', stickUp);
+stickZone.addEventListener('lostpointercapture', stickUp);
+
+// ---- right thumb: drag anywhere on the open water to look / aim ----
+lookPad.addEventListener('pointerdown', (e) => {
+  if (touch.lookId !== null || !playingNow()) return;
+  e.preventDefault();
+  touch.lookId = e.pointerId;
+  touch.lookX = e.clientX; touch.lookY = e.clientY;
+  try { lookPad.setPointerCapture(e.pointerId); } catch (err) {}
+  lookRing.style.left = e.clientX + 'px';
+  lookRing.style.top = e.clientY + 'px';
+  lookRing.classList.remove('on');
+  void lookRing.offsetWidth;
+  lookRing.classList.add('on');
+});
+lookPad.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== touch.lookId) return;
+  e.preventDefault();
+  const dx = e.clientX - touch.lookX, dy = e.clientY - touch.lookY;
+  touch.lookX = e.clientX; touch.lookY = e.clientY;
+  if (dx || dy) {
+    player.yaw -= dx * TOUCH_LOOK_X;
+    player.pitch = clamp(player.pitch - dy * TOUCH_LOOK_Y, -1.12, 1.12);
+  }
+});
+function lookUp(e) {
+  if (e.pointerId !== touch.lookId) return;
+  touch.lookId = null;
+  lookRing.classList.remove('on');
+}
+lookPad.addEventListener('pointerup', lookUp);
+lookPad.addEventListener('pointercancel', lookUp);
+lookPad.addEventListener('lostpointercapture', lookUp);
+
+// ---- hold-buttons (fire / rise / dive) ----
+function bindHold(node, onDown, onUp) {
+  let pid = null;
+  node.addEventListener('pointerdown', (e) => {
+    if (pid !== null) return;
+    e.preventDefault(); e.stopPropagation();
+    pid = e.pointerId;
+    try { node.setPointerCapture(pid); } catch (err) {}
+    node.classList.add('down');
+    onDown();
+  });
+  const end = (e) => {
+    if (pid === null) return;
+    if (e && e.pointerId !== undefined && e.pointerId !== pid) return;
+    pid = null;
+    node.classList.remove('down');
+    onUp();
+  };
+  node.addEventListener('pointerup', end);
+  node.addEventListener('pointercancel', end);
+  node.addEventListener('lostpointercapture', end);
+  node.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+bindHold(btnFire, () => { if (playingNow()) state.shooting = true; }, () => { state.shooting = false; });
+bindHold(btnRise, () => { if (playingNow()) touch.rise = true; }, () => { touch.rise = false; });
+bindHold(btnDive, () => { if (playingNow()) touch.dive = true; }, () => { touch.dive = false; });
+
+btnReload.addEventListener('pointerdown', (e) => {
+  e.preventDefault(); e.stopPropagation();
+  if (playingNow()) startReload();
+});
+btnReload.addEventListener('contextmenu', (e) => e.preventDefault());
+btnTouchPause.addEventListener('pointerdown', (e) => {
+  e.preventDefault(); e.stopPropagation();
+  pauseGame();
+});
+btnTouchPause.addEventListener('contextmenu', (e) => e.preventDefault());
+
+// switching apps / locking the phone pauses a touch session instead of leaving
+// the clavicle drifting while the player is away
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return;
+  for (const k in keys) keys[k] = false;
+  resetTouchInput();
+  if (touchMode && state.started && !state.over && !state.paused) pauseGame();
+});
+
+// gentle magnetism while holding fire so thumb aiming feels generous
+function touchAimAssist(dt) {
+  if (!touchMode || !state.shooting) return;
+  _camDir.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  let best = null, bestDot = 0.972; // ~13.5 degree cone around the crosshair
+  for (const e of enemies) {
+    if (e.spawnT < 0.3) continue;
+    _v1.copy(e.pos).sub(camera.position);
+    const d = _v1.length();
+    if (d < 2 || d > 34) continue;
+    const dot = _v1.divideScalar(d).dot(_camDir);
+    if (dot > bestDot) { bestDot = dot; best = e; }
+  }
+  if (!best) return;
+  const dx = best.pos.x - camera.position.x, dy = best.pos.y - camera.position.y, dz = best.pos.z - camera.position.z;
+  const wantYaw = Math.atan2(-dx, -dz);
+  const wantPitch = Math.atan2(dy, Math.hypot(dx, dz));
+  let dyaw = wantYaw - player.yaw;
+  dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
+  const k = 1 - Math.exp(-dt * 8.0);
+  player.yaw += dyaw * k;
+  player.pitch = clamp(player.pitch + (wantPitch - player.pitch) * k, -1.12, 1.12);
+}
 
 // ============================================================================
 //  Procedural audio (WebAudio, no assets)
@@ -2163,6 +2596,7 @@ function resetGame() {
   state.ammo = MAG; state.reloading = 0; state.fireCd = 0;
   state.damageFlash = 0; state.shake = 0; state.lastHurt = -99;
   state.over = false; state.shooting = false; state.paused = false;
+  resetTouchInput();
   hudCache.hp = undefined; hudCache.score = undefined; hudCache.ammo = undefined;
   hudCache.reloading = undefined; hudCache.wave = undefined; hudCache.dmg = undefined;
   resetPlayer();
@@ -2193,7 +2627,7 @@ function firePlayerBullet() {
     const along = ox * _camDir.x + oy * _camDir.y + oz * _camDir.z;
     if (along < 1 || along > 34) continue;
     const px = ox - _camDir.x * along, py = oy - _camDir.y * along, pz = oz - _camDir.z * along;
-    if (px * px + py * py + pz * pz < 1.1 * 1.1) { tHit = Math.min(tHit, along); }
+    if (px * px + py * py + pz * pz < (touchMode ? 1.5 * 1.5 : 1.1 * 1.1)) { tHit = Math.min(tHit, along); }
   }
   _fireTgt.copy(camera.position).addScaledVector(_camDir, tHit);
   const dir = _fireTgt.sub(origin).normalize();
@@ -2325,10 +2759,15 @@ function updatePlayer(dt) {
   if (keys.KeyS) { wx -= fx; wz -= fz; }
   if (keys.KeyD) { wx += rx; wz += rz; }
   if (keys.KeyA) { wx -= rx; wz -= rz; }
-  if (keys.Space) wy += 1;
-  if (keys.ShiftLeft || keys.ShiftRight || keys.KeyC || keys.ControlLeft) wy -= 1;
+  if (touch.moveX !== 0 || touch.moveY !== 0) {
+    // analog touch stick (already camera-relative, magnitude 0..1)
+    wx += fx * touch.moveY + rx * touch.moveX;
+    wz += fz * touch.moveY + rz * touch.moveX;
+  }
+  if (keys.Space || touch.rise) wy += 1;
+  if (keys.ShiftLeft || keys.ShiftRight || keys.KeyC || keys.ControlLeft || touch.dive) wy -= 1;
   const len = Math.hypot(wx, wy, wz);
-  if (len > 0) { wx /= len; wy /= len; wz /= len; }
+  if (len > 1) { wx /= len; wy /= len; wz /= len; }
   const speed = 5.6;
   const k = 1 - Math.exp(-dt * 3.2);
   player.vel.x += (wx * speed - player.vel.x) * k;
@@ -2485,6 +2924,7 @@ function updateBullets(dt) {
 
 function updateGame(dt, time) {
   state.gameTime += dt;
+  touchAimAssist(dt);
   updatePlayer(dt);
   updateEnemies(dt, time);
   updateBullets(dt);
@@ -2686,6 +3126,7 @@ function onResize() {
   particleMats.forEach((m) => { m.uniforms.uScale.value = rh * 0.85; });
 }
 window.addEventListener('resize', onResize);
+window.addEventListener('orientationchange', () => { setTimeout(onResize, 140); setTimeout(onResize, 420); });
 
 onResize();
 setOverlay('start');
@@ -2696,7 +3137,8 @@ requestAnimationFrame(frame);
 window.__clav = {
   state, player, enemies, camera, scene, renderer, RT, begin, resetGame, startWave, spawnEnemy,
   spawnBullet, damagePlayer, killEnemy, hitEnemy, firePlayerBullet, aimVector, keys, setOverlay, updateHUD,
-  lightingMat, finalMat, sun, water, hemi, bounce, surfaceGlow, spawnDebris, spawnEffect, TEX
+  lightingMat, finalMat, sun, water, hemi, bounce, surfaceGlow, spawnDebris, spawnEffect, TEX,
+  touch, setTouchMode, pauseGame, resetTouchInput, get touchMode() { return touchMode; }
 };
 
 })();
